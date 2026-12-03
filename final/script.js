@@ -2,7 +2,9 @@ const board = document.querySelector(".board");
 const dropButton = document.querySelector(".drop");
 const slots = document.querySelectorAll(".slot");
 const pegs = document.querySelectorAll(".pegs i");
-let digitsFilled = 0;
+const next = document.querySelector(".arrow_next")
+const prev = document.querySelector(".arrow_prev")
+let currentDigit = 0;
 
 console.log(pegs.length);
 
@@ -29,7 +31,7 @@ class Ball {
             this.vy = 0;
             this.done = true;
 
-            const bucketWidth = this.board.clientWidth / 10;
+            const bucketWidth = this.board.clientWidth / 10; //divides the board width into 10 buckets
             this.bucket = Math.min(9, Math.floor(this.x / bucketWidth));
         }
     }
@@ -40,10 +42,9 @@ class Ball {
 }
 
 function addDigit(digit) {
-    if (digitsFilled >= slots.length) return;
-    slots[digitsFilled].textContent = digit;
-    digitsFilled++;
-}
+    slots[currentDigit].textContent = digit;
+    //digitsFilled++;
+}  
 
 function animate(ball) {
     ball.update();
@@ -57,7 +58,16 @@ function animate(ball) {
 }
 
 dropButton.addEventListener("click", () => {
-    if (digitsFilled >= slots.length) return;
+    //if (digitsFilled >= slots.length) return;
     const ball = new Ball(board);
     animate(ball);
 });
+next.addEventListener("click", () => {
+    if (currentDigit >= 9) return;
+    currentDigit++;
+});
+prev.addEventListener("click", () => {
+    if (currentDigit >= 9) return;
+    currentDigit--;
+});
+slots[5].textContent = 9;

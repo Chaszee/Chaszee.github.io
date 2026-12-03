@@ -34,7 +34,8 @@
       "title"
       "board"
       "number"
-      "drop";
+      "drop"
+      "submit";
     gap: 18px;
   }
 
@@ -139,16 +140,84 @@
   .drop:hover { background: var(--ink); color: var(--paper); }
   .drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
+
+  .controls {
+    grid-area: drop;
+    justify-self: center;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+  
+  .drop {
+    flex: 0 1 60%;          /* takes the middle, arrows keep their size */
+  }
+  
+  .arrow_next, .arrow_prev {
+    width: 56px;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: transparent;
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .arrow_next:hover, .arrow_prev:hover { background: var(--ink); color: var(--paper); }
+  .arrow_next:focus-visible, .arrow_prev:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  
+  /* highlight for the slot currently being filled */
+  .slot { cursor: pointer; }
+  .slot.selected {
+    border-bottom-style: solid;
+    border-bottom-color: var(--accent);
+  }
+  .submit {
+    grid-area: submit;
+    justify-self: center;
+    width: 100%;
+    padding: 16px 12px;
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    border: 3px solid var(--accent);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .submit:hover { filter: brightness(1.1); }
+  .submit:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  
+  @media (min-width: 800px) {
+    .submit {
+      justify-self: start;
+      width: auto;
+      padding: 12px 48px;
+      font-size: 1.15rem;
+    }
+  }
+  @media (min-width: 800px) {
+    .controls {
+      justify-self: start;
+      width: auto;
+    }
+    .drop { flex: none; }
+    .arrow_next, .arrow_prev { width: 64px; }
+  }
   /* ---------- Desktop (~1200px): button under title, wide board ---------- */
   @media (min-width: 800px) {
     .page {
       max-width: 1200px;
       padding: 32px 40px 40px;
       grid-template-areas:
-        "title"
-        "drop"
-        "board"
-        "number";
+      "title"
+      "drop"
+      "board"
+      "number"
+      "submit";
       gap: 20px;
     }
     h1 { text-align: left; justify-self: start; font-size: 2.6rem; }
