@@ -1,0 +1,187 @@
+  :root {
+    --paper: #f3f1ec;
+    --ink: #22262b;
+    --board: #1f3a4d;
+    --peg: #e9eef2;
+    --accent: #d1495b;
+    --line: #8b939a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14181c;
+      --ink: #eceff2;
+      --line: #6b747b;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--paper); color: var(--ink); }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* ---------- Mobile (~400px): stacked column ---------- */
+  .page {
+    width: 100%;
+    max-width: 460px;
+    padding: 20px 16px 28px;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "title"
+      "board"
+      "number"
+      "drop";
+    gap: 18px;
+  }
+
+  h1 {
+    grid-area: title;
+    font-size: 2rem;
+    letter-spacing: 0.02em;
+    text-align: center;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
+  }
+
+  /* Board */
+  .board {
+    grid-area: board;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    background: var(--board);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  /* Peg triangle: 9 rows, row n has n pegs. Each peg cell is one bucket wide (10%),
+     so pegs line up with the dividers between buckets 0-9. */
+  .pegs {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    bottom: 12%;
+    padding: 6% 0 2%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .row { display: flex; justify-content: center; }
+  .row i {
+    width: 10%;
+    display: flex;
+    justify-content: center;
+  }
+  .row i::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--peg);
+  }
+
+  /* Buckets 0-9 */
+  .buckets {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 12%;
+    display: flex;
+    border-top: 2px solid var(--peg);
+  }
+  .bucket {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--peg);
+    border-left: 1px solid rgba(233, 238, 242, 0.45);
+  }
+  .bucket:first-child { border-left: 0; }
+
+  /* Phone number slots: 3 - 3 - 4 */
+  .number {
+    grid-area: number;
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 14px;
+  }
+  .group { display: flex; gap: 6px; }
+  .group:nth-child(1), .group:nth-child(2) { flex: 3; }
+  .group:nth-child(3) { flex: 4; }
+  .slot {
+    flex: 1;
+    height: 34px;
+    border-bottom: 3px dashed var(--line);
+  }
+
+  /* Drop button */
+  .drop {
+    grid-area: drop;
+    justify-self: center;
+    width: 60%;
+    padding: 16px 12px;
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: transparent;
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .drop:hover { background: var(--ink); color: var(--paper); }
+  .drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  /* ---------- Desktop (~1200px): button under title, wide board ---------- */
+  @media (min-width: 800px) {
+    .page {
+      max-width: 1200px;
+      padding: 32px 40px 40px;
+      grid-template-areas:
+        "title"
+        "drop"
+        "board"
+        "number";
+      gap: 20px;
+    }
+    h1 { text-align: left; justify-self: start; font-size: 2.6rem; }
+    .drop {
+      justify-self: start;
+      width: auto;
+      padding: 12px 36px;
+      font-size: 1.15rem;
+    }
+    .board { aspect-ratio: 2.2 / 1; border-radius: 16px; }
+    .row i::before { width: 8px; height: 8px; }
+    .bucket { font-size: 1.2rem; }
+    .slot { height: 44px; }
+    .group { gap: 10px; }
+    .number { gap: 28px; }
+  }
+  .ball {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #f2b134;
+    transform: translate(-50%, -50%);
+  }
+  
+  @media (min-width: 800px) {
+    .ball { width: 18px; height: 18px; }
+  }
+  
+  .slot {
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
