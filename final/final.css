@@ -191,6 +191,100 @@
   .submit:hover { filter: brightness(1.1); }
   .submit:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   
+  /* wrapper takes the grid spot the board had */
+.play {
+  grid-area: board;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.play .board { grid-area: auto; }   /* board is no longer a direct child of .page */
+
+/* history window (mobile: horizontal strip above the board) */
+.history {
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.history h2 {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.history-list {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.history-list li { flex: 0 0 auto; }
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.entry:hover { border-color: var(--ink); }
+.entry:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.entry.selected {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.entry-slot { font-size: 0.85rem; opacity: 0.75; }
+.entry-digit { font-size: 1.25rem; font-weight: 700; }
+
+:root { --thumb: #c9c5bb; --track: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --thumb: #3a4249;
+    --track: transparent;
+    color-scheme: dark;
+  }
+}
+
+.history-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--thumb) var(--track);
+  padding-right: 6px;   /* keeps the scrollbar from covering the digits */
+}
+/* desktop: history becomes a vertical column on the left */
+@media (min-width: 800px) {
+  .play {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 20px;
+  }
+  .history {
+    display: flex;
+    flex-direction: column;
+    contain: size;          /* panel matches the board's height instead of stretching it */
+    min-height: 0;
+  }
+  .history-list {
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-x: visible;
+    overflow-y: auto;       /* scrolls if there are more entries than fit */
+  }
+  .entry {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
   @media (min-width: 800px) {
     .submit {
       justify-self: start;
@@ -254,3 +348,5 @@
     font-size: 1.5rem;
     font-weight: 700;
   }
+  .slot { border-bottom: 3px dashed var(--line); }
+  .slot.active { border-bottom-color: #fff; }

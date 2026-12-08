@@ -1,73 +1,224 @@
 const board = document.querySelector(".board");
 const dropButton = document.querySelector(".drop");
 const slots = document.querySelectorAll(".slot");
-const pegs = document.querySelectorAll(".pegs i");
-const next = document.querySelector(".arrow_next")
-const prev = document.querySelector(".arrow_prev")
-let currentDigit = 0;
+const next = document.querySelector(".arrow_next");
+const prev = document.querySelector(".arrow_prev");
+const historyList = document.querySelector(".history-list");
 
-console.log(pegs.length);
+const MAX_HISTORY = 50;
+let currentDigit = 0;
+let dropping = false;
+const locked = new Array(slots.length).fill(false);
+
+let history = [];
+let nextId = 1;
+let selectedEntryId = null;
 
 class Ball {
     constructor(board) {
         this.board = board;
-        this.x = 500;//board.clientWidth / 2;
+        this.x = board.clientWidth / 2 + (Math.random() - 0.5) * 4;
         this.y = 0;
+        this.vx = 0;
         this.vy = 0;
-        this.gravity = 0.4;
+        this.scale = board.clientHeight / 500;   
+        this.gravity = 0.4 * this.scale;
         this.floor = board.clientHeight * 0.88;
         this.done = false;
         this.bucket = null;
+        this.touching = new Set();
         this.el = document.createElement("div");
         this.el.className = "ball";
         board.appendChild(this.el);
+        this.radius = this.el.offsetWidth / 2;
+        const ys = [...new Set(pegList.map(p => Math.round(p.y)))].sort((a, b) => a - b);
+        this.rowGap = ys[1] - ys[0];
         this.render();
     }
-    update() {
-        this.vy += this.gravity;
-        this.y += this.vy;
-        if (this.y >= this.floor) {
-            this.y = this.floor;
-            this.vy = 0;
-            this.done = true;
 
-            const bucketWidth = this.board.clientWidth / 10; //divides the board width into 10 buckets
-            this.bucket = Math.min(9, Math.floor(this.x / bucketWidth));
+    update() {
+        const steps = 3;
+        for (let s = 0; s < steps; s++) {
+            this.vy += this.gravity / steps;
+            this.x += this.vx / steps;
+            this.y += this.vy / steps;
+
+            this.collidePegs();
+            this.collideWalls();
+
+            if (this.y >= this.floor) {
+                this.y = this.floor;
+                this.vy = 0;
+                this.done = true;
+                const bucketWidth = this.board.clientWidth / 10;
+                this.bucket = Math.min(9, Math.max(0, Math.floor(this.x / bucketWidth)));
+                return;
+            }
         }
     }
+
+    collidePegs() {
+        const bucketWidth = this.board.clientWidth / 10;
+        for (const peg of pegList) {
+            if (peg.overlaps(this)) {
+                if (!this.touching.has(peg)) {
+                    this.touching.add(peg);
+    
+                    const direction = Math.random() < 0.5 ? -1 : 1; // 50/50
+                    const pop = 2 * this.scale;                               
+                    const g = this.gravity;
+    
+                    const t = (pop + Math.sqrt(pop * pop + 2 * g * this.rowGap)) / g;
+    
+                    this.x = peg.x;                             
+                    this.vx = direction * (bucketWidth / 2) / t;    
+                    this.vy = -pop;
+    
+                    const dy = this.y - peg.y;
+                    const sign = dy < 0 ? -1 : 1;
+                    this.y = peg.y + sign * (this.radius + peg.r);
+    
+                    peg.flash();
+                }
+            } else {
+                this.touching.delete(peg);
+            }
+        }
+    }
+
+    collideWalls() {
+        const w = this.board.clientWidth;
+        if (this.x < this.radius) {
+            this.x = this.radius;
+            this.vx *= -0.6;
+        } else if (this.x > w - this.radius) {
+            this.x = w - this.radius;
+            this.vx *= -0.6;
+        }
+    }
+
     render() {
         this.el.style.left = this.x + "px";
         this.el.style.top = this.y + "px";
     }
 }
 
-function addDigit(digit) {
-    slots[currentDigit].textContent = digit;
-    //digitsFilled++;
-}  
+class Peg {
+    constructor(el, board) {
+        this.el = el;
+        this.board = board;
+        this.measure();
+    }
 
-function animate(ball) {
+    measure() {
+        const b = this.board.getBoundingClientRect();
+        const r = this.el.getBoundingClientRect();
+        this.x = r.left - b.left + r.width / 2;
+        this.y = r.top - b.top + r.height / 2;
+        const dot = parseFloat(getComputedStyle(this.el, "::before").width);
+        this.r = dot / 2 + 3;
+    }
+
+    overlaps(ball) {
+        return Math.hypot(ball.x - this.x, ball.y - this.y) < ball.radius + this.r;
+    }
+
+    flash() {
+        this.el.classList.add("hit");
+        setTimeout(() => this.el.classList.remove("hit"), 150);
+    }
+}
+
+const pegList = [...document.querySelectorAll(".pegs i")].map(el => new Peg(el, board));
+window.addEventListener("resize", () => pegList.forEach(p => p.measure()));
+
+/* ---------- history ---------- */
+
+function renderHistory() {
+    historyList.innerHTML = "";
+    history.forEach(entry => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "entry" + (entry.id === selectedEntryId ? " selected" : "");
+
+        const slotLabel = document.createElement("span");
+        slotLabel.className = "entry-slot";
+        slotLabel.textContent = "Slot " + (entry.slot + 1);
+
+        const digit = document.createElement("span");
+        digit.className = "entry-digit";
+        digit.textContent = entry.digit;
+
+        btn.append(slotLabel, digit);
+        btn.addEventListener("click", () => useHistoryEntry(entry));
+        li.appendChild(btn);
+        historyList.appendChild(li);
+    });
+}
+
+function useHistoryEntry(entry) {
+    if (dropping) return;
+    slots[currentDigit].textContent = entry.digit;
+    locked[currentDigit] = true;
+    selectedEntryId = entry.id;
+    updateSelection();
+    renderHistory();
+}
+
+function pushHistory(digit, slotIndex) {
+    const entry = { id: nextId++, slot: slotIndex, digit };
+    history.unshift(entry);             
+    if (history.length > MAX_HISTORY) history.pop();
+    selectedEntryId = entry.id;
+    renderHistory();
+}
+
+
+function updateSelection() {
+    slots.forEach((slot, i) => {
+        slot.classList.toggle("active", i === currentDigit);
+        slot.classList.toggle("locked", locked[i]);
+    });
+}
+
+function selectSlot(i) {
+    if (dropping) return;
+    if (i < 0 || i > slots.length - 1) return;
+    currentDigit = i;
+    locked[i] = false;      
+    updateSelection();
+}
+
+function addDigit(digit, index) {
+    slots[index].textContent = digit;
+    locked[index] = true;
+    pushHistory(digit, index);
+
+    updateSelection();
+}
+
+
+function animate(ball, index) {
     ball.update();
     ball.render();
     if (ball.done) {
-        addDigit(ball.bucket);
+        addDigit(ball.bucket, index);
         ball.el.remove();
     } else {
-        requestAnimationFrame(() => animate(ball));
+        requestAnimationFrame(() => animate(ball, index));
     }
 }
 
 dropButton.addEventListener("click", () => {
-    //if (digitsFilled >= slots.length) return;
+    pegList.forEach(p => p.measure());
     const ball = new Ball(board);
-    animate(ball);
+    animate(ball, currentDigit);
 });
-next.addEventListener("click", () => {
-    if (currentDigit >= 9) return;
-    currentDigit++;
-});
-prev.addEventListener("click", () => {
-    if (currentDigit >= 9) return;
-    currentDigit--;
-});
-slots[5].textContent = 9;
+
+next.addEventListener("click", () => selectSlot(currentDigit + 1));
+prev.addEventListener("click", () => selectSlot(currentDigit - 1));
+slots.forEach((slot, i) => slot.addEventListener("click", () => selectSlot(i)));
+
+updateSelection();
+renderHistory();
