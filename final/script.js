@@ -4,10 +4,15 @@ const slots = document.querySelectorAll(".slot");
 const next = document.querySelector(".arrow_next");
 const prev = document.querySelector(".arrow_prev");
 const historyList = document.querySelector(".history-list");
+const bucketEls = document.querySelectorAll(".bucket");
+
+const DROP_COLUMNS = [2, 3, 4, 5, 6, 7, 8];   
+let dropColumn = 5;                           
+const labels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 
 const MAX_HISTORY = 50;
 let currentDigit = 0;
-let dropping = false;
 const locked = new Array(slots.length).fill(false);
 
 let history = [];
@@ -15,9 +20,9 @@ let nextId = 1;
 let selectedEntryId = null;
 
 class Ball {
-    constructor(board) {
+    constructor(board, startX) {
         this.board = board;
-        this.x = board.clientWidth / 2 + (Math.random() - 0.5) * 4;
+        this.x = startX;
         this.y = 0;
         this.vx = 0;
         this.vy = 0;
@@ -132,7 +137,28 @@ class Peg {
 const pegList = [...document.querySelectorAll(".pegs i")].map(el => new Peg(el, board));
 window.addEventListener("resize", () => pegList.forEach(p => p.measure()));
 
-/* ---------- history ---------- */
+const dropPoints = document.createElement("div");
+dropPoints.className = "drop-points";
+DROP_COLUMNS.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "drop-point" + (c === dropColumn ? " selected" : "");
+    b.dataset.col = c;
+    b.style.left = c * 10 + "%";
+    b.setAttribute("aria-label", "Drop position " + (c - 1));
+    b.addEventListener("click", () => selectDropPoint(c));
+    dropPoints.appendChild(b);
+});
+board.appendChild(dropPoints);
+
+function selectDropPoint(c) {
+    dropColumn = c;
+    dropPoints.querySelectorAll(".drop-point").forEach(b =>
+        b.classList.toggle("selected", Number(b.dataset.col) === c)
+    );
+}
+
+//history stuff
 
 function renderHistory() {
     historyList.innerHTML = "";
@@ -158,7 +184,6 @@ function renderHistory() {
 }
 
 function useHistoryEntry(entry) {
-    if (dropping) return;
     slots[currentDigit].textContent = entry.digit;
     locked[currentDigit] = true;
     selectedEntryId = entry.id;
@@ -183,11 +208,17 @@ function updateSelection() {
 }
 
 function selectSlot(i) {
-    if (dropping) return;
     if (i < 0 || i > slots.length - 1) return;
     currentDigit = i;
     locked[i] = false;      
     updateSelection();
+}
+function shuffleBuckets() {
+    for (let i = labels.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [labels[i], labels[j]] = [labels[j], labels[i]];
+    }
+    bucketEls.forEach((el, i) => (el.textContent = labels[i]));
 }
 
 function addDigit(digit, index) {
@@ -203,7 +234,7 @@ function animate(ball, index) {
     ball.update();
     ball.render();
     if (ball.done) {
-        addDigit(ball.bucket, index);
+        addDigit(labels[ball.bucket], index);  
         ball.el.remove();
     } else {
         requestAnimationFrame(() => animate(ball, index));
@@ -212,13 +243,26 @@ function animate(ball, index) {
 
 dropButton.addEventListener("click", () => {
     pegList.forEach(p => p.measure());
-    const ball = new Ball(board);
+    shuffleBuckets();
+    const ball = new Ball(board, board.clientWidth * dropColumn / 10);
     animate(ball, currentDigit);
 });
 
 next.addEventListener("click", () => selectSlot(currentDigit + 1));
 prev.addEventListener("click", () => selectSlot(currentDigit - 1));
 slots.forEach((slot, i) => slot.addEventListener("click", () => selectSlot(i)));
+
+const submitButton = document.querySelector(".submit");
+
+submitButton.addEventListener("click", () => {
+    const allFilled = [...slots].every(slot => slot.textContent.trim() !== "");
+
+    if (allFilled) {
+        alert("Successfully inputted phone number");
+    } else {
+        alert("All digits have not been filled in");
+    }
+});
 
 updateSelection();
 renderHistory();
